@@ -37,6 +37,7 @@ data class DownloadRequest(
 )
 
 data class BulkDownloadRequest(@field:Size(max = 500) val items: List<@Valid SongToGet> = emptyList())
+data class ImportRequest(@field:Pattern(regexp = "^https://\\S{1,500}$", message = "링크를 확인해 주세요") val url: String = "")
 data class VideoIds(val videoIds: List<@Pattern(regexp = "^[A-Za-z0-9_-]{11}$") String>? = null)
 
 /**
@@ -101,6 +102,20 @@ class YoutubeController(
 		val ids = body.videoIds.orEmpty()
 		if (ids.size > 1 && !gonic.isAdmin(user)) throw ResponseStatusException(HttpStatus.FORBIDDEN, "관리자 계정만 목록을 한 번에 비울 수 있어요")
 		return charts.drop(ids)
+	}
+
+	/**
+	 * Playlist import: an Apple Music or YouTube Music playlist link. The chart service reads its songs and
+	 * matches each to a YouTube Music song in the background; the app polls the job, then makes an OwL
+	 * playlist from the matched songs with the playlist API (which starts their downloads).
+	 */
+	@PostMapping("/import")
+	fun importStart(@Valid @RequestBody body: ImportRequest): Map<String, Any?> = charts.importStart(body.url.trim())
+
+	@GetMapping("/import/{id}")
+	fun importJob(@PathVariable id: String): Map<String, Any?> {
+		if (!Regex("^[0-9a-f]{12}$").matches(id)) throw ResponseStatusException(HttpStatus.NOT_FOUND, "가져오기 작업을 찾을 수 없어요")
+		return charts.importJob(id)
 	}
 
 	/** Recently downloaded songs (suggestions when adding to a playlist). */

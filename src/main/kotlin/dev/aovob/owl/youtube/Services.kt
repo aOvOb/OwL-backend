@@ -95,6 +95,17 @@ class ChartsClient(props: OwlProperties) {
 
 	fun drop(videoIds: List<String>): Map<String, Any?> = post("/downloads/drop", mapOf("videoIds" to videoIds))
 
+	// ---- playlist import (Apple Music, YouTube Music links) ----
+
+	/** Reads the link's songs and starts matching them to YouTube Music; returns the job (see importJob). */
+	fun importStart(url: String): Map<String, Any?> = post("/import", mapOf("url" to url))
+
+	/** An import job: name, artwork, status (running | done), done (songs looked up), items [{title, artist, match}]. */
+	fun importJob(id: String): Map<String, Any?> {
+		val uri = UriComponentsBuilder.fromUriString("$base/import").queryParam("id", id).encode().build().toUri()
+		return rest.get().uri(uri).retrieve().body<Map<String, Any?>>().orEmpty()
+	}
+
 	// ---- song management (admins only; the caller checks) ----
 
 	fun adminSongs(q: String, offset: Int): Map<String, Any?> {
