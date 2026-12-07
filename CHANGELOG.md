@@ -2,6 +2,9 @@
 
 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 따릅니다. 1.0 전까지는 기능 추가에 MINOR, 수정에 PATCH를 올립니다.
 
+## 0.16.0 (2026-12-07)
+- 재생목록 가져오기 API(`POST /api/import`, `GET /api/import/{id}`): Apple Music, YouTube Music 재생목록 링크의 곡을 YouTube Music 곡으로 찾아 줌. 앱이 결과로 재생목록을 만듦
+
 ## 0.15.0 (2026-11-26)
 - 서버 사용량 기록 API(`/api/admin/status/history?hours=N`): CPU 사용률, 메모리 사용량을 최대 240개 점으로(최대 7일). 관리자 계정만
 
