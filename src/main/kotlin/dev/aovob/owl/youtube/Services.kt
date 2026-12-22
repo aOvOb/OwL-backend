@@ -76,6 +76,14 @@ class ChartsClient(props: OwlProperties) {
 		return rest.get().uri(uri).retrieve().body<List<Map<String, Any?>>>().orEmpty()
 	}
 
+	/** An album's whole track list on YouTube Music ({title, year, tracks: [song + index]}), empty tracks
+	 * when no album matches. The first look takes a few seconds (the chart service caches it). */
+	fun albumTracks(artist: String, album: String): Map<String, Any?> {
+		val uri = UriComponentsBuilder.fromUriString("$base/album-tracks").queryParam("artist", artist.take(200))
+			.queryParam("album", album.take(300)).encode().build().toUri()
+		return rest.get().uri(uri).retrieve().body<Map<String, Any?>>().orEmpty()
+	}
+
 	/** Songs most recently added to the library, newest first (Song-shaped: id, title, artist, album, coverArt, duration). */
 	fun recent(n: Int): List<Map<String, Any?>> =
 		rest.get().uri("$base/recent?n=$n").retrieve().body<List<Map<String, Any?>>>().orEmpty()

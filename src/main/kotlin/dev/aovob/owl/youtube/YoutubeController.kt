@@ -58,6 +58,16 @@ class YoutubeController(
 	fun search(@RequestParam q: String, @RequestParam(defaultValue = "0") page: Int): List<Map<String, Any?>> =
 		if (q.isBlank()) emptyList() else charts.search(q, page.coerceAtLeast(0)).map(::withDownloading)
 
+	/** The album's songs on YouTube Music, so the app can show the ones not downloaded yet. */
+	@GetMapping("/yt/album")
+	fun album(@RequestParam artist: String, @RequestParam album: String): Map<String, Any?> {
+		if (artist.isBlank() || album.isBlank()) return mapOf("tracks" to emptyList<Any>())
+		val found = charts.albumTracks(artist, album)
+		@Suppress("UNCHECKED_CAST")
+		val tracks = (found["tracks"] as? List<Map<String, Any?>>).orEmpty()
+		return found + ("tracks" to tracks.map(::withDownloading))
+	}
+
 	@GetMapping("/charts")
 	fun charts(@RequestParam(required = false) key: String?, @RequestParam(required = false) top: Int?): List<Map<String, Any?>> =
 		charts.charts(key, top?.coerceIn(1, 100)).map { chart ->
