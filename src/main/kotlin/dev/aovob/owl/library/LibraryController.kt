@@ -23,9 +23,9 @@ class LibraryController(private val gonic: GonicClient) {
 
 	@GetMapping("/home")
 	fun home(@AuthenticationPrincipal user: OwlUser): Home {
-		val playlists = gonic.call(user, "getPlaylists").playlists?.playlist.orEmpty()
+		val playlists = gonic.cached(user, "getPlaylists").playlists?.playlist.orEmpty()
 		val (charts, mine) = playlists.partition { isChart(it) }
-		val recent = gonic.call(user, "getAlbumList2", mapOf("type" to "newest", "size" to 20)).albumList2?.album.orEmpty()
+		val recent = gonic.cached(user, "getAlbumList2", mapOf("type" to "newest", "size" to 20)).albumList2?.album.orEmpty()
 		return Home(charts.sortedBy { CHART_ORDER.indexOfFirst { p -> it.name.orEmpty().startsWith(p) }.let { i -> if (i < 0) 99 else i } }, mine, recent)
 	}
 
@@ -45,7 +45,7 @@ class LibraryController(private val gonic: GonicClient) {
 		@RequestParam(defaultValue = "0") offset: Int,
 	): List<Album> {
 		val safeType = type.takeIf { it in ALBUM_LIST_TYPES } ?: "newest"
-		return gonic.call(user, "getAlbumList2", mapOf("type" to safeType, "size" to size.coerceIn(1, 500), "offset" to offset.coerceAtLeast(0)))
+		return gonic.cached(user, "getAlbumList2", mapOf("type" to safeType, "size" to size.coerceIn(1, 500), "offset" to offset.coerceAtLeast(0)))
 			.albumList2?.album.orEmpty()
 	}
 
@@ -55,7 +55,7 @@ class LibraryController(private val gonic: GonicClient) {
 
 	@GetMapping("/artists")
 	fun artists(@AuthenticationPrincipal user: OwlUser): List<Artist> =
-		gonic.call(user, "getArtists").artists?.index.orEmpty().flatMap { it.artist }
+		gonic.cached(user, "getArtists").artists?.index.orEmpty().flatMap { it.artist }
 
 	@GetMapping("/artists/{id}")
 	fun artist(@AuthenticationPrincipal user: OwlUser, @PathVariable id: String): Artist? =
