@@ -2,6 +2,12 @@
 
 버전은 [Semantic Versioning](https://semver.org/lang/ko/)을 따릅니다. 1.0 전까지는 기능 추가에 MINOR, 수정에 PATCH를 올립니다.
 
+## 0.17.0 (2026-12-22)
+- 앨범 곡 목록 API(`GET /api/yt/album?artist=&album=`): 유튜브 뮤직의 앨범 전체 곡과 각 곡의 서버, 다운로드 상태
+- 검색어 추천 API(`GET /api/yt/suggest?q=`): 유튜브 추천 문구에서 음악이 아닌 영상 문구를 뺀 것. 못 읽으면 빈 목록
+- 목록 빠르게: 재생목록 목록은 파일이 바뀔 때까지 메모리에 둠. 전체 앨범, 가수, 홈 목록은 15초 넘으면 먼저 저장된 것을 답하고 뒤에서 새로 읽음
+(gkdis6 기여)
+
 ## 0.16.0 (2026-12-07)
 - 재생목록 가져오기 API(`POST /api/import`, `GET /api/import/{id}`): Apple Music, YouTube Music 재생목록 링크의 곡을 YouTube Music 곡으로 찾아 줌. 앱이 결과로 재생목록을 만듦
 
