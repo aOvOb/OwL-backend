@@ -30,6 +30,35 @@ class GonicClient(props: OwlProperties) {
 		return response
 	}
 
+	private val listCache = java.util.concurrent.ConcurrentHashMap<String, Pair<SubsonicResponse, Long>>()
+	private val listRefreshing: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+	/**
+	 * Big library lists (all albums, all artists, genres) answered from memory. Older than 15 s,
+	 * the kept copy is still answered at once and a fresh one is read in the background for the next time,
+	 * so a new download shows up on the next visit without anyone waiting for Gonic.
+	 */
+	fun cached(user: OwlUser, method: String, params: Map<String, Any?> = emptyMap()): SubsonicResponse {
+		val key = user.username + "|" + method + "|" + params.entries.sortedBy { it.key }.joinToString("&") { "${it.key}=${it.value}" }
+		val now = System.currentTimeMillis()
+		val hit = listCache[key]
+		if (hit != null) {
+			if (now - hit.second > 15_000 && listRefreshing.add(key)) {
+				Thread.ofVirtual().start {
+					try {
+						listCache[key] = call(user, method, params) to System.currentTimeMillis()
+					} catch (_: Exception) {
+					} finally {
+						listRefreshing.remove(key)
+					}
+				}
+			}
+			return hit.first
+		}
+		if (listCache.size > 500) listCache.clear()
+		return call(user, method, params).also { listCache[key] = it to now }
+	}
+
 	private val adminCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Boolean, Long>>()
 
 	/** Whether the user is a Gonic admin (asked once per 5 minutes; any error counts as not admin). */

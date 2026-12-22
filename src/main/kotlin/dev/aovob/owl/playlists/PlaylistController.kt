@@ -60,10 +60,7 @@ class PlaylistController(
 ) {
 	@GetMapping
 	fun list(@AuthenticationPrincipal user: OwlUser): List<PlaylistSummary> =
-		store.read(user.username).sortedByDescending { it.updatedAt }.map { pl ->
-			PlaylistSummary(pl.id, pl.name, pl.items.size, pl.cover, pl.updatedAt,
-				pl.items.mapNotNull { it.songId ?: it.thumbnail }.distinct().take(4))
-		}
+		store.cards(user.username).map { PlaylistSummary(it.id, it.name, it.count, it.cover, it.updatedAt, it.thumbnails) }
 
 	@PostMapping
 	fun create(@AuthenticationPrincipal user: OwlUser, @Valid @RequestBody body: CreatePlaylist): PlaylistView {

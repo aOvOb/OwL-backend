@@ -39,6 +39,9 @@ data class OwlPlaylist(
 
 data class UserPlaylists(val playlists: List<OwlPlaylist> = emptyList())
 
+/** What the playlist list shows of a playlist: no items, only how many and the first covers. */
+data class PlaylistCard(val id: String, val name: String, val count: Int, val cover: Boolean, val updatedAt: Long, val thumbnails: List<String>)
+
 /**
  * One JSON file per user under data-dir/playlists, cover images under data-dir/covers.
  * Writes are atomic (temp file + rename) and serialized with a lock that also works across the
@@ -49,11 +52,29 @@ class PlaylistStore(props: OwlProperties, private val mapper: JsonMapper) {
 	private val dir: Path = Path.of(props.dataDir, "playlists")
 	val coverDir: Path = Path.of(props.dataDir, "covers")
 	private val locks = ConcurrentHashMap<String, ReentrantLock>()
+	private val cards = ConcurrentHashMap<String, Pair<String, List<PlaylistCard>>>()
 
 	fun read(user: String): List<OwlPlaylist> {
 		val file = file(user)
 		if (!Files.exists(file)) return emptyList()
 		return mapper.readValue(file.toFile(), UserPlaylists::class.java).playlists
+	}
+
+	/**
+	 * The user's playlists as list cards (count and four covers), newest first. Kept in memory until the
+	 * file changes (its time and size; the other container's writes count too), so opening the list
+	 * does not parse every song of every playlist.
+	 */
+	fun cards(user: String): List<PlaylistCard> {
+		val file = file(user)
+		if (!Files.exists(file)) return emptyList()
+		val stamp = "${Files.getLastModifiedTime(file).toMillis()}|${Files.size(file)}"
+		cards[user]?.let { (s, list) -> if (s == stamp) return list }
+		val list = read(user).sortedByDescending { it.updatedAt }.map { pl ->
+			PlaylistCard(pl.id, pl.name, pl.items.size, pl.cover, pl.updatedAt, pl.items.mapNotNull { it.songId ?: it.thumbnail }.distinct().take(4))
+		}
+		cards[user] = stamp to list
+		return list
 	}
 
 	/** Read-modify-write under the user's lock. */
@@ -68,6 +89,7 @@ class PlaylistStore(props: OwlProperties, private val mapper: JsonMapper) {
 					val tmp = dir.resolve("$key.json.tmp")
 					mapper.writeValue(tmp.toFile(), UserPlaylists(list))
 					Files.move(tmp, file(user), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+					cards.remove(user)
 					result
 				}
 			}
