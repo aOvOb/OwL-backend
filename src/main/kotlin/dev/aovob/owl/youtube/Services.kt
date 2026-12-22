@@ -84,6 +84,12 @@ class ChartsClient(props: OwlProperties) {
 		return rest.get().uri(uri).retrieve().body<Map<String, Any?>>().orEmpty()
 	}
 
+	/** Search box suggestions (YouTube's, without non-music videos); empty when they cannot be read. */
+	fun suggest(q: String): List<String> = runCatching {
+		val uri = UriComponentsBuilder.fromUriString("$base/suggest").queryParam("q", q.take(100)).encode().build().toUri()
+		rest.get().uri(uri).retrieve().body<List<String>>().orEmpty()
+	}.getOrDefault(emptyList())
+
 	/** Songs most recently added to the library, newest first (Song-shaped: id, title, artist, album, coverArt, duration). */
 	fun recent(n: Int): List<Map<String, Any?>> =
 		rest.get().uri("$base/recent?n=$n").retrieve().body<List<Map<String, Any?>>>().orEmpty()

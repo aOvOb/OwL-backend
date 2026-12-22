@@ -68,6 +68,10 @@ class YoutubeController(
 		return found + ("tracks" to tracks.map(::withDownloading))
 	}
 
+	/** Phrases for the search box while typing. */
+	@GetMapping("/yt/suggest")
+	fun suggest(@RequestParam q: String): List<String> = if (q.isBlank()) emptyList() else charts.suggest(q)
+
 	@GetMapping("/charts")
 	fun charts(@RequestParam(required = false) key: String?, @RequestParam(required = false) top: Int?): List<Map<String, Any?>> =
 		charts.charts(key, top?.coerceIn(1, 100)).map { chart ->
